@@ -20,6 +20,7 @@ First open-source release. It packages the features developed privately since No
 ### Security
 
 - DNS pinning for every outbound connection the server starts: share-link resolution uses guarded-fetch's validating connector; ffprobe media probes and yt-dlp (including FFmpeg downloads it starts) go through local CONNECT proxies that connect only to validated public addresses on port 443. Proxy-bypass variables are removed from child processes. Regression tests with a rebinding DNS server. Known limitations are documented in `docs/authentication.md` (public destinations remain reachable).
+- Administrator statistics read their `range`, `from` and `to` parameters as plain strings (CodeQL `js/type-confusion-through-parameter-tampering`; admin-only, not reachable as an array with the default query parser).
 - SSRF protection classifies more IPv6 forms as non-public: IPv4-compatible and IPv4-translated addresses, 6to4, Teredo, local-use NAT64, discard-only, ORCHID and site-local ranges.
 - Dependency updates resolving npm audit advisories (`cross-spawn`; `glob`/`minimatch` in the PWA build tooling via an override).
 
