@@ -2,7 +2,7 @@
 # DownloadPunk PWA: static build served by an unprivileged nginx that also proxies /api to the API container.
 
 # ---- Build stage ---------------------------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
