@@ -19,6 +19,14 @@ describe('date ranges', () => {
     expect(resolveRange({ range: 'nonsense' }, 'UTC', now).preset).toBe('30d');
   });
 
+  it('treats non-string range values (repeated query parameters) as the default, never as a preset', () => {
+    for (const range of [['month'], ['today', 'all'], { toString: () => 'all' }, 7]) {
+      const r = resolveRange({ range }, 'UTC', now);
+      expect(r).toMatchObject({ preset: '30d', from: '2026-02-14', to: '2026-03-16' });
+    }
+    expect(() => resolveRange({ range: 'custom', from: ['2026-01-01'], to: '2026-01-31' }, 'UTC', now)).toThrow(/YYYY-MM-DD/);
+  });
+
   it('validates custom ranges', () => {
     expect(() => resolveRange({ range: 'custom', from: '2026-02-30', to: '2026-03-01' }, 'UTC', now)).toThrow(/YYYY-MM-DD/);
     expect(() => resolveRange({ range: 'custom', from: '2026-03-02', to: '2026-03-01' }, 'UTC', now)).toThrow(/on or before/);
@@ -147,6 +155,10 @@ describe('administrator dashboard analytics (real database statistics)', () => {
     expect(today.series.points).toHaveLength(1);
     const all = (await request(ctx.app).get('/api/admin/overview?range=all').set(ctx.auth)).body;
     expect(all.jobs.succeeded).toBe(4);
+    // Repeated parameters arrive as arrays; they fall back to the default range instead of failing.
+    const repeated = await request(ctx.app).get('/api/admin/overview?range=all&range=all').set(ctx.auth);
+    expect(repeated.status).toBe(200);
+    expect(repeated.body.range.preset).toBe('30d');
     expect(all.jobs.outputBytes).toBe(22_000_000);
     const oldDay = addDays(ctx.today, -40);
     const custom = (await request(ctx.app).get(`/api/admin/overview?range=custom&from=${oldDay}&to=${oldDay}`).set(ctx.auth)).body;

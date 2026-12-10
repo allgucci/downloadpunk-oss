@@ -58,7 +58,9 @@ export interface DateRange {
 }
 
 export function resolveRange(input: { range?: unknown; from?: unknown; to?: unknown }, tz: string, now: Date = new Date()): DateRange {
-  const preset = (RANGE_PRESETS as readonly string[]).includes(String(input.range)) ? (input.range as RangePreset) : '30d';
+  // Only a plain string is accepted: repeated query parameters (?range=a&range=b) arrive as arrays.
+  const raw = typeof input.range === 'string' ? input.range : undefined;
+  const preset: RangePreset = raw !== undefined && (RANGE_PRESETS as readonly string[]).includes(raw) ? (raw as RangePreset) : '30d';
   const today = localDate(tz, now);
   switch (preset) {
     case 'today':
