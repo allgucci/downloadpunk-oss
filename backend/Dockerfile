@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage: compile TypeScript -------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -10,7 +10,7 @@ COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
 # ---- Runtime stage -------------------------------------------------------------------------------------------
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 
 # yt-dlp is pinned for reproducible builds. Platforms change often: bump this (and redeploy) when extraction breaks.
 ARG YTDLP_VERSION=2026.11.23
