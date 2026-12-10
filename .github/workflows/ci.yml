@@ -105,6 +105,10 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/session)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/auth/login -H 'content-type: application/json' -H 'Origin: http://localhost:8080' -d '{"username":"nobody","password":"wrong password"}')" = 401
           docker compose logs --no-color api | grep -q 'Created the first administrator account'
+      - name: Check the image's ffprobe supports the DNS-pinning proxy tunnel
+        run: |
+          docker compose exec -T api ffprobe -hide_banner -protocols | grep -qx '  httpproxy'
+          docker compose exec -T api ffprobe -hide_banner -h protocol=tls | grep -q 'http_proxy'
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color

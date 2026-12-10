@@ -15,7 +15,7 @@ The OFL permits bundling and redistribution of the fonts with software; the font
 
 ## API runtime (npm packages)
 
-All 37 production npm packages of the API (including Express, Kysely, `pg`, argon2, zod, helmet, cors, express-rate-limit) are licensed under MIT or ISC. Run `npm ls --omit=dev --all` in `backend/` for the exact list.
+The API's 101 production npm packages (including Express, Kysely, `pg`, argon2, zod, helmet, cors, express-rate-limit, undici and ipaddr.js) are licensed under MIT (91), ISC (8) and BSD-3-Clause (1: `qs`, used by Express), plus [guarded-fetch](https://github.com/vercel-labs/guarded-fetch) under Apache-2.0 (DNS-pinned outbound requests). All are compatible with the MIT license. Run `npm ls --omit=dev --all` in `backend/` for the exact list.
 
 ## Programs used by the API (not linked; run as separate processes)
 

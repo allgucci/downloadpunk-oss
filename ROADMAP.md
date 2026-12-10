@@ -8,7 +8,7 @@ This is a plan, not a promise: priorities may change with contributor interest a
 - ✅ Best available quality with lossless stream copy; conversion only when unavoidable
 - ✅ iPhone and Android PWA with native share-sheet saving, Android share target, single-transfer delivery
 - ✅ Administrator-managed accounts, administrator portal, per-user quotas, usage and bandwidth analytics, audit log
-- ✅ Argon2id passwords, hashed opaque sessions, SSRF protection, rate limits, strict CSP
+- ✅ Argon2id passwords, hashed opaque sessions, SSRF protection with DNS pinning, rate limits, strict CSP
 - ✅ Docker Compose self-hosting, CI with security scanning
 - ✅ Per-stage processing diagnostics
 
@@ -18,7 +18,7 @@ This is a plan, not a promise: priorities may change with contributor interest a
 - **Provider-neutral administration:** the portal's cost section currently names Railway and Vercel; make labels and links follow the configured hosting providers.
 - **Developer tooling:** one-command development environment (Compose override with hot reload); seeded demo data; `make`/npm scripts for common tasks.
 - **Documentation:** architecture decision records; a platform-support matrix with known limitations; translated quick-start.
-- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; DNS pinning for share-link resolution (closes the theoretical DNS-rebinding window), preferably by adopting a maintained undici-based SSRF library.
+- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; evaluate pinning yt-dlp's own connections through an egress proxy (performance permitting).
 
 ## Months 3-4: reliability and performance
 

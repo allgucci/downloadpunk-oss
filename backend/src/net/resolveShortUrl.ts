@@ -1,5 +1,6 @@
 import { AppError } from '../errors.js';
 import { parseVideoUrl, platformForHost, type ParsedVideoUrl, type Platform } from '../platforms/detect.js';
+import { isBlockedConnection, pinnedFetch } from './egress.js';
 import { assertPublicHost, systemResolver, type HostResolver } from './ssrf.js';
 
 /** The platform answered without an HTTP redirect; yt-dlp's own short-link extractor may still handle it. */
@@ -85,13 +86,14 @@ function facebookLoginTarget(loginUrl: URL): ParsedVideoUrl | null {
 /**
  * Follows the redirects of a share/short link *manually*, validating every hop:
  *  - every hop must stay on an allow-listed platform host (no open-redirect pivoting),
- *  - every hop's host must resolve to public addresses (SSRF defence in depth),
+ *  - every hop's host must resolve to public addresses (SSRF defence in depth), checked before the request and
+ *    again inside the connection's own DNS lookup (pinning - no DNS-rebinding window),
  *  - the chain is bounded in length and time.
  * Response bodies are never read. Returns the parsed canonical URL.
  */
 export async function resolveShortUrl(start: ParsedVideoUrl, opts: ResolveOptions = {}): Promise<ParsedVideoUrl> {
   if (!start.isShort) return start;
-  const fetchImpl = opts.fetchImpl ?? fetch;
+  const fetchImpl = opts.fetchImpl ?? pinnedFetch();
   const resolver = opts.resolver ?? systemResolver;
   const maxHops = opts.maxHops ?? 6;
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? 15_000);
@@ -115,6 +117,9 @@ export async function resolveShortUrl(start: ParsedVideoUrl, opts: ResolveOption
         res = await fetchImpl(current.toString(), { method: 'GET', redirect: 'manual', signal, headers });
       } catch (err) {
         if (signal.aborted) throw new AppError('TIMEOUT', 'Timed out while opening the share link.', { cause: err });
+        if (isBlockedConnection(err)) {
+          throw new AppError('REDIRECT_REJECTED', 'That link resolves to a disallowed network address.', { cause: err });
+        }
         if (facebook) {
           throw new AppError('RESOLVE_FAILED', 'Could not open the Facebook share link to find the video. Try again later.', { cause: err });
         }

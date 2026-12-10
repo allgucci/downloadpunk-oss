@@ -19,6 +19,7 @@ First open-source release. It packages the features developed privately since No
 
 ### Security
 
+- DNS pinning for the server's own outbound requests: share-link resolution uses guarded-fetch's validating connector, and ffprobe media probes go through a local CONNECT proxy restricted to platform CDN hosts that connects only to validated addresses (closes the DNS-rebinding window). Regression tests with a rebinding DNS server.
 - SSRF protection classifies more IPv6 forms as non-public: IPv4-compatible and IPv4-translated addresses, 6to4, Teredo, local-use NAT64, discard-only, ORCHID and site-local ranges.
 - Dependency updates resolving npm audit advisories (`cross-spawn`; `glob`/`minimatch` in the PWA build tooling via an override).
 

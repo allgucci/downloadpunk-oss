@@ -74,7 +74,9 @@ The server only ever contacts video platforms, and only for links that passed va
 - media probes are limited to per-platform CDN allow-lists;
 - yt-dlp runs with only the relevant extractor enabled.
 
-Residual risk: hostnames are resolved before the request is made, so DNS rebinding is theoretically possible; it would require control over an allow-listed platform's DNS.
+- **DNS pinning:** the server's own requests are pinned to the checked addresses. Share-link resolution uses [guarded-fetch](https://github.com/vercel-labs/guarded-fetch)'s connector, which validates every address inside the same DNS lookup the socket connects with, so a name cannot pass the check and then rebind to a private address. ffprobe (media probes) does its own networking, so it is pointed at a short-lived local CONNECT proxy that only reaches the platform's CDN hosts on port 443 and connects through the same validating lookup; proxy-bypass environment variables (`no_proxy`, `*_proxy`) are removed from its environment. Regression tests run a local DNS server that rebinds names to private addresses (`backend/tests/egress.test.ts`).
+
+Residual risk: yt-dlp opens its own connections to the allow-listed platform hosts and to the media URLs those platforms return; these are not pinned (that would mean proxying every video byte). Exploiting this would require control over a video platform's DNS.
 
 ## Process and file safety
 

@@ -1,4 +1,5 @@
 import { AppError } from '../errors.js';
+import { withPinnedProxy, type PinnedProxyOptions } from '../net/egress.js';
 import { sampleProcessCpu, type CpuUsage } from '../util/cpuSampler.js';
 import { runProcess } from '../util/process.js';
 
@@ -28,6 +29,15 @@ interface FfprobeStream {
   tags?: Record<string, string>;
   side_data_list?: { rotation?: number }[];
   disposition?: { attached_pic?: number };
+}
+
+export interface RemoteProbeOptions {
+  /** Hosts the probe may connect to (port 443 only). Defaults to the URL's own hostname. */
+  allowHost?: (hostname: string) => boolean;
+  /** Overrides for the pinning proxy (tests). */
+  proxy?: Omit<PinnedProxyOptions, 'allowHost'>;
+  /** Extra ffprobe input options (tests, e.g. a local certificate). */
+  extraArgs?: string[];
 }
 
 function parseRate(rate?: string): number | undefined {
@@ -90,14 +100,37 @@ export class Ffmpeg {
    * Reads codec/dimensions of a remote stream (headers only). Used for platform formats whose metadata is
    * missing (e.g. Facebook's progressive "hd"/"sd" streams). Only https is allowed - ffmpeg is prevented from
    * following the URL to any other protocol (file:, concat:, etc.). Callers must validate the host first.
+   *
+   * ffprobe does its own networking, so it is pointed at a short-lived local CONNECT proxy that only reaches allowed
+   * hosts and connects to addresses validated inside its own DNS lookup (DNS pinning, see net/egress.ts).
    */
-  async probeRemote(url: string, userAgent: string | undefined, signal?: AbortSignal): Promise<{ videoCodec?: string; audioCodec?: string; width?: number; height?: number; fps?: number; videoKbps?: number; durationSec?: number } | null> {
+  async probeRemote(url: string, userAgent: string | undefined, signal?: AbortSignal, opts: RemoteProbeOptions = {}): Promise<{ videoCodec?: string; audioCodec?: string; width?: number; height?: number; fps?: number; videoKbps?: number; durationSec?: number } | null> {
     if (!url.startsWith('https://')) return null;
-    const args = ['-v', 'error', '-protocol_whitelist', 'https,tls,tcp', '-rw_timeout', '10000000', '-print_format', 'json', '-show_streams', '-show_format'];
-    if (userAgent) args.push('-user_agent', userAgent);
-    args.push(url);
+    let host: string;
     try {
-      const r = await runProcess(this.ffprobePath, args, { timeoutMs: 20_000, signal, maxStdoutBytes: 1024 * 1024 });
+      host = new URL(url).hostname.toLowerCase();
+    } catch {
+      return null;
+    }
+    const allowHost = opts.allowHost ?? ((h: string) => h === host);
+    if (!allowHost(host)) return null;
+    try {
+      const r = await withPinnedProxy(
+        {
+          allowHost,
+          onRefused: (h, reason) => console.warn(`[egress] probe tunnel to ${h} refused: ${reason}`),
+          ...opts.proxy,
+        },
+        (proxyUrl) => {
+          const args = ['-v', 'error', '-protocol_whitelist', 'https,tls,tcp,httpproxy', '-http_proxy', proxyUrl, '-rw_timeout', '10000000'];
+          args.push(...(opts.extraArgs ?? []), '-print_format', 'json', '-show_streams', '-show_format');
+          if (userAgent) args.push('-user_agent', userAgent);
+          args.push(url);
+          // FFmpeg skips a proxy for hosts listed in no_proxy, and would fall back to *_proxy variables: remove them all.
+          const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(no|https?|all)_proxy$/i.test(k)));
+          return runProcess(this.ffprobePath, args, { timeoutMs: 20_000, signal, maxStdoutBytes: 1024 * 1024, env });
+        },
+      );
       if (r.code !== 0) return null;
       const data = JSON.parse(r.stdout) as { streams?: FfprobeStream[]; format?: { duration?: string } };
       const v = data.streams?.find((st) => st.codec_type === 'video' && !st.disposition?.attached_pic);

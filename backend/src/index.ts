@@ -11,6 +11,7 @@ import { createServices } from './services.js';
 import { Ffmpeg } from './media/ffmpeg.js';
 import { TempStore } from './storage/tempStore.js';
 import { cpuResources } from './util/cpuSampler.js';
+import { closePinnedFetch } from './net/egress.js';
 
 async function main() {
   const config = loadConfig();
@@ -127,6 +128,7 @@ async function main() {
       void services.usage
         .flush()
         .then(() => db.destroy())
+        .then(() => closePinnedFetch())
         .catch(() => undefined)
         .finally(() => fs.rm(store.root, { recursive: true, force: true }).finally(() => process.exit(0)));
     });

@@ -16,7 +16,14 @@ export interface RemoteProber {
     url: string,
     userAgent: string | undefined,
     signal?: AbortSignal,
+    opts?: { allowHost?: (hostname: string) => boolean },
   ): Promise<{ videoCodec?: string; audioCodec?: string; width?: number; height?: number; fps?: number; videoKbps?: number; durationSec?: number } | null>;
+}
+
+/** True for a host on one of the platform's allow-listed CDN domains (suffix match on a dot boundary). */
+export function isProbeableCdnHost(platform: Platform, hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return CDN_SUFFIXES[platform].some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
 }
 
 export function isProbeableCdnUrl(platform: Platform, url: string | undefined): boolean {
@@ -28,8 +35,7 @@ export function isProbeableCdnUrl(platform: Platform, url: string | undefined): 
     return false;
   }
   if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
-  const host = u.hostname.toLowerCase();
-  return CDN_SUFFIXES[platform].some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
+  return isProbeableCdnHost(platform, u.hostname);
 }
 
 const needsProbe = (f: YtdlpFormat) => (!f.vcodec || f.vcodec === 'unknown') && !f.height;
@@ -62,7 +68,8 @@ export async function enrichUnknownFormats(
         return;
       }
       const ua = (f as { http_headers?: Record<string, string> }).http_headers?.['User-Agent'];
-      const info = await prober.probeRemote(f.url!, ua, opts.signal);
+      // The prober connects through a pinning proxy limited to this platform's CDN hosts (see net/egress.ts).
+      const info = await prober.probeRemote(f.url!, ua, opts.signal, { allowHost: (h) => isProbeableCdnHost(platform, h) });
       if (!info?.videoCodec) return;
       f.vcodec = info.videoCodec;
       f.acodec = info.audioCodec ?? 'none';
