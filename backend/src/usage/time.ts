@@ -74,10 +74,12 @@ export function resolveRange(input: { range?: unknown; from?: unknown; to?: unkn
     case 'all':
       return { preset, from: null, to: null, tz };
     case 'custom': {
-      if (!isValidDate(input.from) || !isValidDate(input.to)) throw new AppError('INVALID_INPUT', 'Choose a start and end date (YYYY-MM-DD).');
-      if (input.from > input.to) throw new AppError('INVALID_INPUT', 'The start date must be on or before the end date.');
-      if (daysBetween(input.from, input.to) > 3660) throw new AppError('INVALID_INPUT', 'Custom ranges can cover at most 10 years.');
-      return { preset, from: input.from, to: addDays(input.to, 1), tz };
+      const from = typeof input.from === 'string' ? input.from : '';
+      const to = typeof input.to === 'string' ? input.to : '';
+      if (!isValidDate(from) || !isValidDate(to)) throw new AppError('INVALID_INPUT', 'Choose a start and end date (YYYY-MM-DD).');
+      if (from > to) throw new AppError('INVALID_INPUT', 'The start date must be on or before the end date.');
+      if (daysBetween(from, to) > 3660) throw new AppError('INVALID_INPUT', 'Custom ranges can cover at most 10 years.');
+      return { preset, from, to: addDays(to, 1), tz };
     }
   }
 }

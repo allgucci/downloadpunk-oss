@@ -95,7 +95,7 @@ export function createAdminRouter(s: Services, deps: { config: AppConfig; loginL
     '/overview',
     route(async (req, res) => {
       const { reportingTimezone } = await s.settings.get();
-      const range = resolveRange({ range: req.query.range, from: req.query.from, to: req.query.to }, reportingTimezone);
+      const range = resolveRange({ range: queryString(req, 'range'), from: queryString(req, 'from'), to: queryString(req, 'to') }, reportingTimezone);
       res.json({ ...(await s.analytics.overview(range)), links: deps.links });
     }),
   );
@@ -192,7 +192,7 @@ export function createAdminRouter(s: Services, deps: { config: AppConfig; loginL
       const id = idParam(req);
       await s.users.get(id); // 404 for unknown or deleted accounts
       const { reportingTimezone } = await s.settings.get();
-      const range = resolveRange({ range: req.query.range, from: req.query.from, to: req.query.to }, reportingTimezone);
+      const range = resolveRange({ range: queryString(req, 'range'), from: queryString(req, 'from'), to: queryString(req, 'to') }, reportingTimezone);
       res.json(await s.analytics.userAnalytics(id, range, platformQuery(req)));
     }),
   );
@@ -202,7 +202,7 @@ export function createAdminRouter(s: Services, deps: { config: AppConfig; loginL
     '/activity',
     route(async (req, res) => {
       const { reportingTimezone } = await s.settings.get();
-      const range = resolveRange({ range: req.query.range ?? 'all', from: req.query.from, to: req.query.to }, reportingTimezone);
+      const range = resolveRange({ range: queryString(req, 'range') ?? 'all', from: queryString(req, 'from'), to: queryString(req, 'to') }, reportingTimezone);
       const userId = queryString(req, 'userId');
       if (userId !== undefined && !/^[0-9a-f-]{36}$/.test(userId)) throw new AppError('INVALID_INPUT', 'Invalid user filter.');
       const status = queryString(req, 'status');
