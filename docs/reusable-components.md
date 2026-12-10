@@ -13,4 +13,10 @@ Several parts of DownloadPunk solve problems that other projects face too. They 
 | **Foreground-aware polling hook** | `frontend/src/hooks/useJobRunner.ts` | One request at a time, timeouts, back-off, immediate refresh on visibility/focus/online, replacement of requests frozen by mobile OS suspension | Any mobile web app tracking long-running server jobs | Generalise the job shape; publish as a small hook |
 | **Usage accounting for streamed files** | `backend/src/http.ts` (`meterResponse`), `backend/src/usage/usageService.ts` | Byte-exact per-user metering of Range/partial/interrupted transfers with idempotent event ids and row-locked quotas | Self-hosted file and media services that bill or limit per user | Extract the schema and service behind an interface; keep Kysely optional |
 
-Suggested order if the project decides to publish packages: the URL parser and SSRF resolver first (small, well-tested, broadly useful), then the Web Share saver.
+## Assessment (December 2026)
+
+Checked against what already exists on npm:
+
+- **Strongest candidate: the Web Share video saver.** No maintained package covers "save a video to Photos / Gallery from a PWA": `file-saver` (last release 2020) opens a new window on iOS, `browser-fs-access` targets desktop file pickers, and share-sheet packages wrap link sharing. The hard parts - loading the file before the tap because iOS only opens the share sheet inside a user gesture, retrying after `NotAllowedError`, memory and Data Saver limits, reusing the loaded file for the preview, and honest outcome messages - are exactly what other PWAs get wrong. Extraction is small (a framework-agnostic core plus a React hook), but each release needs testing on real iPhones and Android phones.
+- **Second: the Apple-compatible yt-dlp format planner** (format selection plus the copy-or-convert decision). Nothing equivalent was found among yt-dlp wrappers, but it depends on yt-dlp's format metadata and needs continual maintenance.
+- **Not recommended as packages:** the SSRF resolver (mature undici-based libraries with DNS pinning now exist; adopting one is on the roadmap instead), foreground-aware polling (TanStack Query and SWR cover most of it), background job processing (BullMQ, pg-boss and graphile-worker cover it) and usage metering (too tied to this schema).

@@ -18,7 +18,7 @@ This is a plan, not a promise: priorities may change with contributor interest a
 - **Provider-neutral administration:** the portal's cost section currently names Railway and Vercel; make labels and links follow the configured hosting providers.
 - **Developer tooling:** one-command development environment (Compose override with hot reload); seeded demo data; `make`/npm scripts for common tasks.
 - **Documentation:** architecture decision records; a platform-support matrix with known limitations; translated quick-start.
-- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; DNS pinning for share-link resolution (closes the theoretical DNS-rebinding window).
+- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; DNS pinning for share-link resolution (closes the theoretical DNS-rebinding window), preferably by adopting a maintained undici-based SSRF library.
 
 ## Months 3-4: reliability and performance
 
@@ -29,7 +29,7 @@ This is a plan, not a promise: priorities may change with contributor interest a
 
 ## Months 5-6: modularity, accessibility and community
 
-- **Modular architecture / reusable libraries:** publish the link parser + SSRF-safe resolver and the PWA Web Share saver as standalone packages (see [docs/reusable-components.md](docs/reusable-components.md)).
+- **Modular architecture / reusable libraries:** publish the PWA Web Share video saver as a standalone package (framework-agnostic core + React hook), then evaluate the Apple-compatible yt-dlp format planner (see [docs/reusable-components.md](docs/reusable-components.md)).
 - **Platform compatibility:** evaluate additional platforms with public, extractor-supported video, each with allow-lists and tests; never platforms that require circumventing access controls.
 - **Accessibility:** WCAG 2.2 AA audit (keyboard navigation, screen-reader labels, contrast, reduced motion) and fixes for the app and portal.
 - **Privacy:** per-user data export and self-service account deletion request; privacy dashboard for operators.
