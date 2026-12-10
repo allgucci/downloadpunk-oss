@@ -8,6 +8,12 @@ updates:
     groups:
       backend-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Types follow the Node.js LTS line in the Dockerfiles; tests use the same PostgreSQL major as Compose.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      - dependency-name: embedded-postgres
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -17,16 +23,27 @@ updates:
     groups:
       frontend-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
       interval: weekly
+    ignore:
+      # Node.js majors (including odd, non-LTS releases) are adopted deliberately, not automatically.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /frontend
     schedule:
       interval: weekly
+    ignore:
+      # Node.js majors (including odd, non-LTS releases) are adopted deliberately, not automatically.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
