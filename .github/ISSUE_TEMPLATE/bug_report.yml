@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. **Do not report security vulnerabilities here** - see [SECURITY.md](../blob/main/SECURITY.md).
+        Never paste passwords, session tokens, cookies, `.env` contents or private video links.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Video extraction (a platform link fails)
+        - Saving / sharing on a phone
+        - Administrator portal
+        - Accounts and sign-in
+        - Self-hosting / Docker
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Video platform (if relevant)
+      options: [Not relevant, TikTok, Instagram, Facebook, X]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead. Include the error code shown in the app (e.g. `ERR::EXTRACTION_FAILED`).
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Public example link (optional)
+      description: Only a link to PUBLIC content that anyone may view. Remove tracking parameters.
+  - type: input
+    id: version
+    attributes:
+      label: DownloadPunk version or commit
+      placeholder: v1.0.0 or a commit SHA
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Device and browser (e.g. iPhone 15, iOS 18.5, installed PWA), and for self-hosting your setup (Docker Compose, Railway, other).
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log lines (optional)
+      description: The `[job …] diag` line for the failing job is the most useful. Remove anything private first.
+      render: text

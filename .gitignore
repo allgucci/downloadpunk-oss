@@ -1,0 +1,27 @@
+# Dependencies / builds
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+cookies.txt
+DEPLOYMENT_SECRETS*
+*.local.md
+
+# Tooling
+.vercel/
+.railway/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/

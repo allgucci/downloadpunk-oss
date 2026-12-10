@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a0b36"/>
+      <stop offset="0.55" stop-color="#0b0618"/>
+      <stop offset="1" stop-color="#040208"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#9d2bff" stop-opacity="0.55"/>
+      <stop offset="0.6" stop-color="#6d28d9" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#6d28d9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff3de0"/>
+      <stop offset="1" stop-color="#9b5cff"/>
+    </linearGradient>
+    <linearGradient id="tray" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22e6ff"/>
+      <stop offset="1" stop-color="#7c5cff"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M64 0H0V64" fill="none" stroke="#8b5cf6" stroke-opacity="0.13" stroke-width="2"/>
+    </pattern>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#grid)"/>
+  <circle cx="512" cy="470" r="430" fill="url(#glow)"/>
+
+  <!-- bloom layer -->
+  <g filter="url(#bloom)" opacity="0.9" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M512 196V596M336 432L512 608L688 432" stroke="#ff2bd6" stroke-width="96"/>
+    <path d="M262 676V780H762V676" stroke="#22e6ff" stroke-width="64"/>
+  </g>
+
+  <!-- glitch offsets -->
+  <g fill="none" stroke-linecap="square" stroke-linejoin="miter" opacity="0.75">
+    <path d="M498 196V596M322 432L498 608L674 432" stroke="#22e6ff" stroke-width="84"/>
+    <path d="M526 196V596M350 432L526 608L702 432" stroke="#ff2bd6" stroke-width="84"/>
+  </g>
+
+  <!-- main mark -->
+  <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M512 196V596M336 432L512 608L688 432" stroke="url(#neon)" stroke-width="84"/>
+    <path d="M262 676V780H762V676" stroke="url(#tray)" stroke-width="56"/>
+  </g>
+
+  <!-- glitch slices -->
+  <rect x="300" y="300" width="96" height="14" fill="#22e6ff" opacity="0.85"/>
+  <rect x="640" y="520" width="120" height="10" fill="#ff2bd6" opacity="0.85"/>
+  <rect x="420" y="820" width="64" height="10" fill="#22e6ff" opacity="0.7"/>
+</svg>

@@ -1,0 +1,76 @@
+# DownloadPunk self-hosting: PostgreSQL + API + web (PWA and reverse proxy).
+#
+#   cp .env.example .env        # then fill in the required values
+#   docker compose build
+#   docker compose run --rm --no-deps api node dist/cli/hash-password.js   # first administrator's password hash
+#   docker compose up -d
+#
+# See docs/self-hosting.md for the full guide (TLS, backups, upgrades, troubleshooting).
+
+name: downloadpunk
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: downloadpunk
+      POSTGRES_USER: downloadpunk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U downloadpunk -d downloadpunk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (at least 32 random characters)}
+      DATABASE_URL: postgresql://downloadpunk:${POSTGRES_PASSWORD}@db:5432/downloadpunk
+      ALLOWED_ORIGINS: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_BOOTSTRAP_PASSWORD_HASH: ${ADMIN_BOOTSTRAP_PASSWORD_HASH:-}
+      # Proxies in front of the API: 1 = the web container; set 2 in .env when a TLS reverse proxy sits in front.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-2}
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-1024}
+      USAGE_RETENTION_DAYS: ${USAGE_RETENTION_DAYS:-}
+      AUDIT_RETENTION_DAYS: ${AUDIT_RETENTION_DAYS:-}
+    # Not published: only the web container talks to it.
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  db-data:

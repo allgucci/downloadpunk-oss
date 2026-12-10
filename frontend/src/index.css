@@ -1,0 +1,284 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-void: #07040e;
+  --color-deep: #0d0819;
+  --color-panel: #120b22;
+  --color-panel-2: #1a1030;
+  --color-line: #2a1d47;
+  --color-ink: #efeaff;
+  --color-muted: #a39bbf;
+  --color-dim: #6f6790;
+  --color-purple: #9b5cff;
+  --color-violet: #7c3aed;
+  --color-magenta: #ff2bd6;
+  --color-cyan: #22e6ff;
+  --color-ok: #3dffa8;
+  --color-warn: #ffc94d;
+  --color-bad: #ff4d6d;
+
+  --font-display: 'Orbitron', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+
+  --animate-scan: scan 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-flicker: flicker 4s linear infinite;
+  --animate-pulse-glow: pulse-glow 2.4s ease-in-out infinite;
+  --animate-spin-slow: spin 1.4s linear infinite;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes scan {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+  }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93% { opacity: 0.55; }
+    94% { opacity: 1; }
+    96% { opacity: 0.7; }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 1px rgb(155 92 255 / 0.55), 0 0 18px -4px rgb(155 92 255 / 0.55); }
+    50% { box-shadow: 0 0 0 1px rgb(255 43 214 / 0.7), 0 0 28px -2px rgb(255 43 214 / 0.55); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+  /* iOS zooms into inputs below 16px; keep inputs at 16px+. */
+  input, textarea, select { font-size: 16px; }
+  button { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+  ::selection { background: rgb(255 43 214 / 0.35); }
+}
+
+@layer components {
+  /* Safe-area aware page padding for the installed (standalone) app. */
+  .safe-page {
+    padding-top: max(env(safe-area-inset-top), 12px);
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+    padding-left: max(env(safe-area-inset-left), 16px);
+    padding-right: max(env(safe-area-inset-right), 16px);
+  }
+
+  .cyber-bg {
+    background:
+      radial-gradient(60rem 30rem at 50% -10%, rgb(124 58 237 / 0.28), transparent 60%),
+      radial-gradient(30rem 20rem at 110% 30%, rgb(255 43 214 / 0.12), transparent 60%),
+      radial-gradient(30rem 20rem at -10% 70%, rgb(34 230 255 / 0.08), transparent 60%),
+      var(--color-void);
+  }
+  .cyber-grid {
+    background-image:
+      linear-gradient(rgb(155 92 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(155 92 255 / 0.07) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 70%);
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 70%);
+  }
+
+  .panel {
+    position: relative;
+    border-radius: 1.25rem;
+    background: linear-gradient(180deg, rgb(26 16 48 / 0.92), rgb(13 8 25 / 0.92));
+    box-shadow:
+      0 0 0 1px rgb(155 92 255 / 0.28),
+      0 0 32px -12px rgb(155 92 255 / 0.45),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+  .panel-hot {
+    box-shadow:
+      0 0 0 1px rgb(255 43 214 / 0.55),
+      0 0 36px -10px rgb(255 43 214 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+
+  .neon-text {
+    background: linear-gradient(90deg, var(--color-magenta), var(--color-purple) 55%, var(--color-cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    border-radius: 0.9rem;
+    padding: 0 1.1rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: transform 120ms ease, box-shadow 200ms ease, opacity 200ms ease, background 200ms ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+  .btn-primary {
+    color: #120318;
+    background: linear-gradient(100deg, var(--color-magenta), #c64dff 50%, var(--color-purple));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15) inset, 0 8px 28px -8px rgb(255 43 214 / 0.75);
+  }
+  .btn-cyan {
+    color: #031418;
+    background: linear-gradient(100deg, var(--color-cyan), #7cc3ff);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2) inset, 0 8px 26px -10px rgb(34 230 255 / 0.8);
+  }
+  .btn-ghost {
+    color: var(--color-ink);
+    background: rgb(155 92 255 / 0.08);
+    box-shadow: 0 0 0 1px rgb(155 92 255 / 0.35) inset;
+  }
+
+  .label {
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .readout {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---- Startup intro (#intro in index.html, controlled by src/lib/intro.ts) --------------------------------------
+   2.5 s total: symbol power-on with a short glitch (0-0.6 s), lift + DOWNLOADPUNK reveal (0.6-1.1 s), slogan settles
+   (0.8-1.1 s), full logo held (1.1-2.1 s), dissolve into the app (2.1-2.5 s). Pure CSS, so it starts at the first
+   paint. Its opening frame (background, haze, scanlines) is what the iOS launch images show. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(40rem 26rem at 50% 45%, rgb(124 58 237 / 0.22), transparent 65%),
+    radial-gradient(24rem 16rem at 85% 20%, rgb(255 43 214 / 0.08), transparent 60%),
+    var(--color-void) !important;
+  animation: intro-out 400ms ease-in 2100ms both;
+}
+.intro-leaving { animation: intro-out 200ms ease-in both !important; }
+.intro-skip #intro { display: none; }
+
+.intro-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px);
+}
+.intro-scan::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 18%;
+  background: linear-gradient(to bottom, transparent, rgb(34 230 255 / 0.10), transparent);
+  animation: intro-sweep 800ms ease-out both;
+}
+
+.intro-stage {
+  position: relative;
+  width: min(34vw, 180px);
+  aspect-ratio: 1;
+  animation: intro-lift 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
+}
+.intro-mark {
+  width: 100%;
+  height: 100%;
+  animation: intro-mark-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.intro-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 18px rgb(255 43 214 / 0.55));
+}
+.intro-text {
+  position: absolute;
+  top: calc(100% + 1.1rem);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+.intro-word {
+  display: block;
+  font-size: clamp(1.25rem, 6.4vw, 2rem);
+  animation: intro-word-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) 600ms both;
+}
+.intro-slogan {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-cyan);
+  text-shadow: 0 0 12px rgb(34 230 255 / 0.55);
+  animation: intro-slogan-in 300ms ease-out 800ms both;
+}
+
+@keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-sweep {
+  from { transform: translateY(-100%); opacity: 1; }
+  to { transform: translateY(560%); opacity: 0; }
+}
+@keyframes intro-lift { to { transform: translateY(-9vh); } }
+@keyframes intro-mark-in {
+  0% { opacity: 0; transform: scale(0.86); filter: blur(6px) brightness(2); }
+  45% { opacity: 1; transform: scale(1.02); filter: blur(0) brightness(1.5); }
+  55% { transform: translateX(-4px) scale(1.01); filter: hue-rotate(40deg); }
+  63% { transform: translateX(3px) scale(1); filter: none; }
+  70%, 100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes intro-word-in {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); letter-spacing: 0.4em; text-shadow: -2px 0 #22e6ff, 2px 0 #ff2bd6; }
+  70% { opacity: 1; text-shadow: -1px 0 #22e6ff, 1px 0 #ff2bd6; }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); letter-spacing: 0.14em; text-shadow: none; }
+}
+@keyframes intro-slogan-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced motion: no movement, glitch or sweep (the global rule above finishes those instantly); the completed logo
+   simply appears and fades out (0.6 s). These override that global rule, which would otherwise cancel the fade. */
+@media (prefers-reduced-motion: reduce) {
+  .intro { animation: intro-out 250ms ease-in 350ms both !important; }
+  .intro.intro-leaving { animation: intro-out 150ms ease-in both !important; }
+}

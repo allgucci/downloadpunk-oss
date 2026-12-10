@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Android adaptive (maskable) icon. Same symbol as icon.svg, but:
+       - the background is full-bleed and matches the manifest background_color (#07040e) at the edges, so no
+         square plate shows through circular / squircle masks, and the Android 12+ splash circle blends in;
+       - the symbol (with its glow) is scaled into the central 80% safe zone so launcher masks never clip it.
+       Not used on iOS (iOS uses apple-touch-icon.png). -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="48%" r="40%">
+      <stop offset="0" stop-color="#9d2bff" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#6d28d9" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#6d28d9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff3de0"/>
+      <stop offset="1" stop-color="#9b5cff"/>
+    </linearGradient>
+    <linearGradient id="tray" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22e6ff"/>
+      <stop offset="1" stop-color="#7c5cff"/>
+    </linearGradient>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="#07040e"/>
+  <circle cx="512" cy="500" r="400" fill="url(#glow)"/>
+
+  <!-- The symbol spans roughly x 234-790, y 154-830 in icon.svg; centre it and scale to 72%. -->
+  <g transform="translate(512 512) scale(0.72) translate(-512 -492)">
+    <g filter="url(#bloom)" opacity="0.9" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M512 196V596M336 432L512 608L688 432" stroke="#ff2bd6" stroke-width="96"/>
+      <path d="M262 676V780H762V676" stroke="#22e6ff" stroke-width="64"/>
+    </g>
+    <g fill="none" stroke-linecap="square" stroke-linejoin="miter" opacity="0.75">
+      <path d="M498 196V596M322 432L498 608L674 432" stroke="#22e6ff" stroke-width="84"/>
+      <path d="M526 196V596M350 432L526 608L702 432" stroke="#ff2bd6" stroke-width="84"/>
+    </g>
+    <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M512 196V596M336 432L512 608L688 432" stroke="url(#neon)" stroke-width="84"/>
+      <path d="M262 676V780H762V676" stroke="url(#tray)" stroke-width="56"/>
+    </g>
+    <rect x="300" y="300" width="96" height="14" fill="#22e6ff" opacity="0.85"/>
+    <rect x="640" y="520" width="120" height="10" fill="#ff2bd6" opacity="0.85"/>
+    <rect x="420" y="820" width="64" height="10" fill="#22e6ff" opacity="0.7"/>
+  </g>
+</svg>
