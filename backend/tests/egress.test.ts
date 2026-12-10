@@ -10,7 +10,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Ffmpeg } from '../src/media/ffmpeg.js';
-import { closePinnedFetch, isBlockedConnection, pinnedFetch, withPinnedProxy } from '../src/net/egress.js';
+import { closePinnedFetch, isBlockedConnection, pinnedFetch, startPinnedProxy, withPinnedProxy } from '../src/net/egress.js';
 import { resolveShortUrl } from '../src/net/resolveShortUrl.js';
 import { parseVideoUrl } from '../src/platforms/detect.js';
 import { AppError } from '../src/errors.js';
@@ -281,5 +281,53 @@ describe('ffprobe through the pinning proxy (real ffprobe)', () => {
       if (saved === undefined) delete process.env.no_proxy;
       else process.env.no_proxy = saved;
     }
+  });
+});
+
+describe('yt-dlp egress pinning', () => {
+  it('passes the pinning proxy to every yt-dlp call and strips proxy variables from its environment', async () => {
+    const { YtDlp } = await import('../src/extract/ytdlp.js');
+    const saved = { ...process.env };
+    process.env.no_proxy = '*';
+    process.env.HTTPS_PROXY = 'http://elsewhere:3128';
+    process.env.all_proxy = 'socks5://elsewhere:1080';
+    try {
+      const pinned = new YtDlp({ binary: 'yt-dlp', ffmpegPath: 'ffmpeg', timeoutMs: 1000, proxyUrl: 'http://127.0.0.1:5555' });
+      const args = pinned.commonArgs();
+      expect(args.slice(args.indexOf('--proxy'), args.indexOf('--proxy') + 2)).toEqual(['--proxy', 'http://127.0.0.1:5555']);
+      const env = pinned.processEnv();
+      expect(Object.keys(env).filter((k) => /^(no|https?|all)_proxy$/i.test(k))).toEqual([]);
+      expect(env.PATH ?? env.Path).toBeDefined();
+
+      const unpinned = new YtDlp({ binary: 'yt-dlp', ffmpegPath: 'ffmpeg', timeoutMs: 1000 });
+      expect(unpinned.commonArgs()).not.toContain('--proxy');
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it('is on by default and can be switched off', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    const base = { SESSION_SECRET: 'x'.repeat(40), DATABASE_URL: 'postgresql://u:p@localhost/db' };
+    expect(loadConfig(base).ytdlpEgressPinning).toBe(true);
+    expect(loadConfig({ ...base, YTDLP_EGRESS_PINNING: 'on' }).ytdlpEgressPinning).toBe(true);
+    expect(loadConfig({ ...base, YTDLP_EGRESS_PINNING: 'off' }).ytdlpEgressPinning).toBe(false);
+  });
+
+  it('the long-lived any-host proxy still refuses IP literals, other ports and rebound private names', async () => {
+    records.set('cdn.rebind.example', '169.254.169.254');
+    const refused: string[] = [];
+    const proxy = await startPinnedProxy({ allowHost: () => true, onRefused: (h, r) => refused.push(`${h}: ${r}`) });
+    try {
+      expect(await rawProxyRequest(proxy.url, 'CONNECT 10.0.0.1:443 HTTP/1.1\r\n\r\n')).toMatch(/^HTTP\/1\.1 403/);
+      expect(await rawProxyRequest(proxy.url, 'CONNECT [::1]:443 HTTP/1.1\r\n\r\n')).toMatch(/^HTTP\/1\.1 405|403/);
+      expect(await rawProxyRequest(proxy.url, 'CONNECT example.com:22 HTTP/1.1\r\n\r\n')).toMatch(/^HTTP\/1\.1 403/);
+      expect(await rawProxyRequest(proxy.url, 'CONNECT cdn.rebind.example:443 HTTP/1.1\r\n\r\n')).toMatch(/^HTTP\/1\.1 502/);
+    } finally {
+      await proxy.close();
+    }
+    expect(refused).toContain('10.0.0.1: host not allowed');
+    expect(refused).toContain('example.com: port not allowed');
+    expect(refused).toContain('cdn.rebind.example: address not allowed');
   });
 });

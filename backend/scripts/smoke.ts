@@ -15,6 +15,7 @@ import { JobManager } from '../src/jobs/jobManager.js';
 import { createPipeline } from '../src/jobs/pipeline.js';
 import { Ffmpeg } from '../src/media/ffmpeg.js';
 import { TempStore } from '../src/storage/tempStore.js';
+import { closePinnedFetch, startPinnedProxy } from '../src/net/egress.js';
 
 const urls = process.argv.slice(2);
 if (urls.length === 0) {
@@ -29,7 +30,14 @@ const root = path.join(os.tmpdir(), `downloadpunk-smoke-${process.pid}`);
 const store = new TempStore(root);
 await store.init();
 
-const ytdlp = new YtDlp({ binary: ytdlpPath, ffmpegPath, timeoutMs: 300_000 });
+// Same egress pinning as production (YTDLP_EGRESS_PINNING=off to compare without it).
+const pinning = !['off', 'false', '0', 'no'].includes((process.env.YTDLP_EGRESS_PINNING ?? '').toLowerCase());
+const refused: string[] = [];
+const egressProxy = pinning
+  ? await startPinnedProxy({ allowHost: () => true, maxTunnels: 64, tunnelTimeoutMs: 60_000, onRefused: (h, r) => refused.push(`${h}: ${r}`) })
+  : undefined;
+const ytdlp = new YtDlp({ binary: ytdlpPath, ffmpegPath, timeoutMs: 300_000, proxyUrl: egressProxy?.url });
+console.log(`yt-dlp egress pinning: ${pinning ? 'on' : 'off'}`);
 const ffmpeg = new Ffmpeg(ffmpegPath, ffprobePath, 300_000);
 console.log(`yt-dlp ${await ytdlp.version()} | ${await ffmpeg.version()}`);
 
@@ -85,5 +93,8 @@ for (const url of urls) {
 }
 
 await fs.rm(root, { recursive: true, force: true });
+await egressProxy?.close();
+await closePinnedFetch();
+if (pinning) console.log(`\negress proxy refusals: ${refused.length ? refused.join('; ') : 'none'}`);
 console.log(`\n${urls.length - failures}/${urls.length} succeeded`);
 process.exit(failures ? 2 : 0);

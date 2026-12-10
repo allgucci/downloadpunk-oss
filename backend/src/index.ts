@@ -11,7 +11,7 @@ import { createServices } from './services.js';
 import { Ffmpeg } from './media/ffmpeg.js';
 import { TempStore } from './storage/tempStore.js';
 import { cpuResources } from './util/cpuSampler.js';
-import { closePinnedFetch } from './net/egress.js';
+import { closePinnedFetch, startPinnedProxy } from './net/egress.js';
 
 async function main() {
   const config = loadConfig();
@@ -47,7 +47,18 @@ async function main() {
   }
   console.info(`Instagram session fallback: ${instagramCookiesFile ? 'enabled' : 'not configured'}`);
 
-  const ytdlp = new YtDlp({ binary: config.ytdlpPath, ffmpegPath: config.ffmpegPath, cookiesFile, timeoutMs: config.jobTimeoutMs });
+  // yt-dlp does its own networking: route it through the local DNS-pinning proxy so every connection it makes goes
+  // to a validated public address (any hostname, port 443 only, no IP literals).
+  const egressProxy = config.ytdlpEgressPinning
+    ? await startPinnedProxy({
+        allowHost: () => true,
+        maxTunnels: 64,
+        tunnelTimeoutMs: 60_000,
+        onRefused: (host, reason) => console.warn(`[egress] yt-dlp tunnel to ${host} refused: ${reason}`),
+      })
+    : undefined;
+  console.info(`yt-dlp egress pinning: ${egressProxy ? 'on' : 'OFF (YTDLP_EGRESS_PINNING)'}`);
+  const ytdlp = new YtDlp({ binary: config.ytdlpPath, ffmpegPath: config.ffmpegPath, cookiesFile, timeoutMs: config.jobTimeoutMs, proxyUrl: egressProxy?.url });
   const ffmpeg = new Ffmpeg(config.ffmpegPath, config.ffprobePath, config.jobTimeoutMs, config.transcodePreset, config.ffmpegThreads);
   const res = cpuResources();
   console.info(
@@ -129,6 +140,7 @@ async function main() {
         .flush()
         .then(() => db.destroy())
         .then(() => closePinnedFetch())
+        .then(() => egressProxy?.close())
         .catch(() => undefined)
         .finally(() => fs.rm(store.root, { recursive: true, force: true }).finally(() => process.exit(0)));
     });

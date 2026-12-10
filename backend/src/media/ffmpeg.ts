@@ -1,5 +1,5 @@
 import { AppError } from '../errors.js';
-import { withPinnedProxy, type PinnedProxyOptions } from '../net/egress.js';
+import { envWithoutProxyVariables, withPinnedProxy, type PinnedProxyOptions } from '../net/egress.js';
 import { sampleProcessCpu, type CpuUsage } from '../util/cpuSampler.js';
 import { runProcess } from '../util/process.js';
 
@@ -127,8 +127,7 @@ export class Ffmpeg {
           if (userAgent) args.push('-user_agent', userAgent);
           args.push(url);
           // FFmpeg skips a proxy for hosts listed in no_proxy, and would fall back to *_proxy variables: remove them all.
-          const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(no|https?|all)_proxy$/i.test(k)));
-          return runProcess(this.ffprobePath, args, { timeoutMs: 20_000, signal, maxStdoutBytes: 1024 * 1024, env });
+          return runProcess(this.ffprobePath, args, { timeoutMs: 20_000, signal, maxStdoutBytes: 1024 * 1024, env: envWithoutProxyVariables() });
         },
       );
       if (r.code !== 0) return null;

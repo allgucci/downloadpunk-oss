@@ -26,6 +26,8 @@ export interface AppConfig {
   ytdlpPath: string;
   ffmpegPath: string;
   ffprobePath: string;
+  /** Route yt-dlp through the local DNS-pinning proxy (default on; YTDLP_EGRESS_PINNING=off disables). */
+  ytdlpEgressPinning: boolean;
   /** Optional Netscape cookie file contents (base64) for the owner's own accounts. */
   cookiesB64?: string;
   /**
@@ -95,6 +97,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ytdlpPath: env.YTDLP_PATH?.trim() || 'yt-dlp',
     ffmpegPath: env.FFMPEG_PATH?.trim() || 'ffmpeg',
     ffprobePath: env.FFPROBE_PATH?.trim() || 'ffprobe',
+    ytdlpEgressPinning: !['off', 'false', '0', 'no'].includes((env.YTDLP_EGRESS_PINNING ?? '').trim().toLowerCase()),
     cookiesB64: env.YTDLP_COOKIES_B64?.trim() || undefined,
     instagramCookiesB64: env.INSTAGRAM_COOKIES_B64?.trim() || undefined,
     maxVideoDurationSec: Math.max(1, int('MAX_VIDEO_DURATION_SECONDS', 300, env)),

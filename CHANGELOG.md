@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [1.0.0] - first public release (date set at publication)
+## [1.0.0] - 2026-12-11
 
 First open-source release. It packages the features developed privately since November 2026 (summarised below) together with release preparation work.
 
@@ -19,7 +19,7 @@ First open-source release. It packages the features developed privately since No
 
 ### Security
 
-- DNS pinning for the server's own outbound requests: share-link resolution uses guarded-fetch's validating connector, and ffprobe media probes go through a local CONNECT proxy restricted to platform CDN hosts that connects only to validated addresses (closes the DNS-rebinding window). Regression tests with a rebinding DNS server.
+- DNS pinning for every outbound connection the server starts: share-link resolution uses guarded-fetch's validating connector; ffprobe media probes and yt-dlp (including FFmpeg downloads it starts) go through local CONNECT proxies that connect only to validated public addresses on port 443. Proxy-bypass variables are removed from child processes. Regression tests with a rebinding DNS server. Known limitations are documented in `docs/authentication.md` (public destinations remain reachable).
 - SSRF protection classifies more IPv6 forms as non-public: IPv4-compatible and IPv4-translated addresses, 6to4, Teredo, local-use NAT64, discard-only, ORCHID and site-local ranges.
 - Dependency updates resolving npm audit advisories (`cross-spawn`; `glob`/`minimatch` in the PWA build tooling via an override).
 
@@ -48,7 +48,7 @@ These versions were not published; the history is summarised for context.
 ### 2026-11-26 - 2026-11-27 - Initial implementation
 
 - PWA for iPhone, Android and desktop; TikTok, Instagram and Facebook links including share links.
-- yt-dlp extraction restricted to allow-listed extractors; SSRF-safe share-link resolution.
+- yt-dlp extraction restricted to allow-listed extractors; SSRF protections for share-link resolution (host allow-lists, public-address checks).
 - Best-quality format selection with stream copy whenever possible; iPhone-compatible MP4 output; measured result metadata.
 - Native share sheet saving on iPhone and Android, Android share target and install support.
 - Instagram audio handling and optional owner-session fallback for age-restricted public posts.

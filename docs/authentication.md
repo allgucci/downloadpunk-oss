@@ -74,9 +74,23 @@ The server only ever contacts video platforms, and only for links that passed va
 - media probes are limited to per-platform CDN allow-lists;
 - yt-dlp runs with only the relevant extractor enabled.
 
-- **DNS pinning:** the server's own requests are pinned to the checked addresses. Share-link resolution uses [guarded-fetch](https://github.com/vercel-labs/guarded-fetch)'s connector, which validates every address inside the same DNS lookup the socket connects with, so a name cannot pass the check and then rebind to a private address. ffprobe (media probes) does its own networking, so it is pointed at a short-lived local CONNECT proxy that only reaches the platform's CDN hosts on port 443 and connects through the same validating lookup; proxy-bypass environment variables (`no_proxy`, `*_proxy`) are removed from its environment. Regression tests run a local DNS server that rebinds names to private addresses (`backend/tests/egress.test.ts`).
+- **DNS pinning for every outbound connection the server starts:**
+  - share-link resolution uses [guarded-fetch](https://github.com/vercel-labs/guarded-fetch)'s connector, which validates every resolved address inside the same DNS lookup the socket connects with, so a name cannot pass the check and then rebind to a private address;
+  - ffprobe (media probes) connects through a short-lived local CONNECT proxy limited to the platform's CDN hosts on port 443, using the same validating lookup;
+  - yt-dlp - including the FFmpeg downloads it starts itself - is routed through a long-lived local CONNECT proxy (`--proxy`) that accepts any hostname but only on port 443, refuses IP-literal targets and plain-HTTP proxy requests, and connects only to addresses that passed the same validation;
+  - proxy variables (`no_proxy`, `http_proxy`, `https_proxy`, `all_proxy`) are removed from these child processes so they cannot bypass or replace the proxy.
 
-Residual risk: yt-dlp opens its own connections to the allow-listed platform hosts and to the media URLs those platforms return; these are not pinned (that would mean proxying every video byte). Exploiting this would require control over a video platform's DNS.
+  Regression tests run a local DNS server that rebinds names to private addresses, a real ffprobe tunnel and a `no_proxy` bypass attempt (`backend/tests/egress.test.ts`). The yt-dlp routing was checked against live TikTok, Instagram, Facebook and X downloads.
+
+### Known limitations
+
+These protections reduce SSRF risk substantially; they do not make SSRF impossible:
+
+- **Public destinations are allowed.** yt-dlp may connect to any *public* HTTPS host that a platform's responses point it to (CDNs move between domains, so no fixed host list is enforced). A malicious or compromised platform response could therefore make the server fetch an arbitrary public URL, bounded by the job timeout and size limit. Internal and private addresses remain blocked.
+- **Trust in DNS answers.** Addresses are classified from what the configured resolver returns; pinning guarantees the socket uses the checked address, but a public address that is in fact routed to an internal network by your infrastructure would not be recognised.
+- **Operator opt-out.** `YTDLP_EGRESS_PINNING=off` (for deployments that must use their own outbound proxy) removes the yt-dlp protection; the share-link and probe protections stay on.
+- **Cloud metadata endpoints on public addresses** (rare, provider-specific) are not recognised as special.
+- The classification lists are maintained by hand and in guarded-fetch/ipaddr.js; new special-purpose ranges need updates.
 
 ## Process and file safety
 

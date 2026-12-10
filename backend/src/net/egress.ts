@@ -34,13 +34,13 @@ export function isBlockedConnection(err: unknown): boolean {
 }
 
 export interface PinnedProxyOptions {
-  /** Hostnames (never IP literals) the tunnel may reach, always on port 443. */
+  /** Hostnames (never IP literals) the tunnel may reach, always on port 443. Addresses are validated regardless. */
   allowHost: (hostname: string) => boolean;
   /** DNS lookup that validates and pins addresses. Overridable only for tests. */
   lookup?: LookupFunction;
   /** Upstream port actually connected to (tests only; clients may still only ask for :443). */
   upstreamPort?: number;
-  /** Upper bound for one tunnel's lifetime. */
+  /** A tunnel is closed after this long without traffic. */
   tunnelTimeoutMs?: number;
   /** Maximum simultaneous tunnels. */
   maxTunnels?: number;
@@ -50,17 +50,21 @@ export interface PinnedProxyOptions {
 
 const MAX_REQUEST_HEAD = 8 * 1024;
 
+export interface PinnedProxy {
+  /** `http://127.0.0.1:<port>` - pass to child processes as their HTTP(S) proxy. */
+  url: string;
+  close(): Promise<void>;
+}
+
 /**
- * Runs `fn` with a short-lived HTTP CONNECT proxy on 127.0.0.1 and closes it afterwards.
- *
- * Child processes that do their own networking (ffprobe) are pointed at this proxy, so their connections get the
- * same pinning as `pinnedFetch`: the proxy accepts only `CONNECT <allowed-host>:443`, resolves the host with the
- * validating lookup and connects to exactly the validated address. TLS stays end-to-end between the child process
- * and the server; the proxy never sees plaintext.
+ * Starts an HTTP CONNECT proxy on 127.0.0.1 that gives child processes (ffprobe, yt-dlp) the same DNS pinning as
+ * `pinnedFetch`: it accepts only `CONNECT <allowed-hostname>:443`, resolves the hostname with the validating lookup
+ * and connects to exactly the validated address. IP-literal targets, other ports and plain-HTTP proxy requests are
+ * refused. TLS stays end-to-end between the child process and the server; the proxy never sees plaintext.
  */
-export async function withPinnedProxy<T>(opts: PinnedProxyOptions, fn: (proxyUrl: string) => Promise<T>): Promise<T> {
+export async function startPinnedProxy(opts: PinnedProxyOptions): Promise<PinnedProxy> {
   const lookup = opts.lookup ?? (createGuardedLookup() as unknown as LookupFunction);
-  const tunnelTimeoutMs = opts.tunnelTimeoutMs ?? 30_000;
+  const idleTimeoutMs = opts.tunnelTimeoutMs ?? 30_000;
   const maxTunnels = opts.maxTunnels ?? 8;
   const sockets = new Set<net.Socket>();
 
@@ -72,7 +76,7 @@ export async function withPinnedProxy<T>(opts: PinnedProxyOptions, fn: (proxyUrl
     sockets.add(client);
     client.on('close', () => sockets.delete(client));
     client.on('error', () => client.destroy());
-    client.setTimeout(tunnelTimeoutMs, () => client.destroy());
+    client.setTimeout(idleTimeoutMs, () => client.destroy());
 
     let head = Buffer.alloc(0);
     const onData = (chunk: Buffer) => {
@@ -94,7 +98,7 @@ export async function withPinnedProxy<T>(opts: PinnedProxyOptions, fn: (proxyUrl
       const upstream = net.connect({ host: hostname, port: opts.upstreamPort ?? 443, lookup });
       sockets.add(upstream);
       upstream.on('close', () => sockets.delete(upstream));
-      upstream.setTimeout(tunnelTimeoutMs, () => upstream.destroy());
+      upstream.setTimeout(idleTimeoutMs, () => upstream.destroy());
       let connected = false;
       upstream.once('connect', () => {
         connected = true;
@@ -122,10 +126,33 @@ export async function withPinnedProxy<T>(opts: PinnedProxyOptions, fn: (proxyUrl
     server.listen(0, '127.0.0.1', () => resolve());
   });
   const { port } = server.address() as net.AddressInfo;
+  let closed: Promise<void> | undefined;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close() {
+      closed ??= new Promise<void>((resolve) => {
+        for (const s of sockets) s.destroy();
+        server.close(() => resolve());
+      });
+      return closed;
+    },
+  };
+}
+
+/** Runs `fn` with a proxy that exists only for the duration of the call (used for single ffprobe probes). */
+export async function withPinnedProxy<T>(opts: PinnedProxyOptions, fn: (proxyUrl: string) => Promise<T>): Promise<T> {
+  const proxy = await startPinnedProxy(opts);
   try {
-    return await fn(`http://127.0.0.1:${port}`);
+    return await fn(proxy.url);
   } finally {
-    for (const s of sockets) s.destroy();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await proxy.close();
   }
+}
+
+/**
+ * The current environment without proxy variables. Child processes routed through a pinned proxy must not be able
+ * to bypass it (`no_proxy`) or pick another proxy (`http_proxy`, `https_proxy`, `all_proxy`).
+ */
+export function envWithoutProxyVariables(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !/^(no|https?|all)_proxy$/i.test(k)));
 }

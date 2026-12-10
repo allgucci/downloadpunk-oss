@@ -18,7 +18,7 @@ This is a plan, not a promise: priorities may change with contributor interest a
 - **Provider-neutral administration:** the portal's cost section currently names Railway and Vercel; make labels and links follow the configured hosting providers.
 - **Developer tooling:** one-command development environment (Compose override with hot reload); seeded demo data; `make`/npm scripts for common tasks.
 - **Documentation:** architecture decision records; a platform-support matrix with known limitations; translated quick-start.
-- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; evaluate pinning yt-dlp's own connections through an egress proxy (performance permitting).
+- **Security:** pin GitHub Actions to commit SHAs; signed release artifacts; optional per-platform CDN allow-lists for yt-dlp's connections (would also restrict public destinations).
 
 ## Months 3-4: reliability and performance
 

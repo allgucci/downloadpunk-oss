@@ -107,6 +107,7 @@ Serve `frontend/dist` from any static host or web server with an SPA fallback to
 | `DOWNLOAD_TOKEN_TTL_MINUTES` | 20 | Download link lifetime |
 | `TRANSCODE_PRESET` | `veryfast` | x264 preset (conversion only) |
 | `FFMPEG_THREADS` | automatic | Cap FFmpeg threads (1-64) |
+| `YTDLP_EGRESS_PINNING` | `on` | Route yt-dlp through the local DNS-pinning proxy. Set `off` only if yt-dlp must use your own outbound proxy (weakens SSRF protection; see docs/authentication.md) |
 | `USAGE_RETENTION_DAYS` / `AUDIT_RETENTION_DAYS` | keep | Privacy retention (≥ 31 / ≥ 30 days) |
 | `TEMP_DIR`, `YTDLP_PATH`, `FFMPEG_PATH`, `FFPROBE_PATH` | set in the image | Paths |
 | `YTDLP_COOKIES_B64`, `INSTAGRAM_COOKIES_B64` | none | Optional cookies of **your own** accounts (secrets); see [media-pipeline.md](media-pipeline.md#optional-platform-sessions) |

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '../errors.js';
 import type { Platform } from '../platforms/detect.js';
+import { envWithoutProxyVariables } from '../net/egress.js';
 import { runProcess } from '../util/process.js';
 import type { YtdlpFormat } from './formatSelection.js';
 
@@ -82,6 +83,12 @@ export interface YtdlpOptions {
   ffmpegPath: string;
   cookiesFile?: string;
   timeoutMs: number;
+  /**
+   * Pinning CONNECT proxy (net/egress.ts) for all of yt-dlp's connections, including the FFmpeg downloads it
+   * starts itself: every connection then goes to a validated public address. Proxy variables are removed from the
+   * environment so they cannot bypass or replace it.
+   */
+  proxyUrl?: string;
 }
 
 /** Has a video track (yt-dlp leaves vcodec empty for some progressive streams, e.g. X MP4s and GIFs). */
@@ -92,6 +99,16 @@ const FILE_PREFIX = 'DPFILE';
 
 export class YtDlp {
   constructor(private readonly opts: YtdlpOptions) {}
+
+  /** Child environment: without proxy variables when the pinning proxy is used. */
+  processEnv(): NodeJS.ProcessEnv {
+    return this.opts.proxyUrl ? envWithoutProxyVariables() : process.env;
+  }
+
+  /** Arguments shared by every yt-dlp call (exposed for tests). */
+  commonArgs(): string[] {
+    return this.baseArgs();
+  }
 
   private baseArgs(cookiesOverride?: string): string[] {
     const args = [
@@ -108,6 +125,7 @@ export class YtDlp {
     ];
     const cookies = cookiesOverride ?? this.opts.cookiesFile;
     if (cookies) args.push('--cookies', cookies);
+    if (this.opts.proxyUrl) args.push('--proxy', this.opts.proxyUrl);
     return args;
   }
 
@@ -136,6 +154,7 @@ export class YtDlp {
         timeoutMs: Math.min(this.opts.timeoutMs, 120_000),
         signal,
         maxStdoutBytes: 24 * 1024 * 1024,
+        env: this.processEnv(),
       });
     } finally {
       if (sessionCopy) await fs.rm(sessionCopy, { force: true }).catch(() => undefined);
@@ -230,6 +249,7 @@ export class YtDlp {
       timeoutMs: this.opts.timeoutMs,
       signal,
       maxStdoutBytes: 1024 * 1024,
+      env: this.processEnv(),
       onStdoutLine: handleLine,
       onStderrLine: handleLine,
     });
